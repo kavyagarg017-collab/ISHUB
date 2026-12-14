@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Dashboard</h1>
+<div class="grid">
+  <div class="stat"><b>{{ stats.employees }}</b><small>Employees enrolled</small></div>
+  <div class="stat"><b>{{ stats.present }}</b><small>Present today</small></div>
+  <div class="stat"><b>{{ stats.assets }}</b><small>IT assets</small></div>
+  <div class="stat"><b>{{ stats.open_tickets }}</b><small>Open tickets</small></div>
+  <div class="stat"><b>{{ stats.expiring }}</b><small>Warranties ending ≤30 days</small></div>
+</div>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card">
+    <h3 style="margin-top:0">Today's check-ins</h3>
+    <table><tr><th>Name</th><th>In</th><th>Out</th></tr>
+    {% for r in recent %}<tr><td>{{ r.name }} <span class="mute">{{ r.emp_code }}</span></td><td>{{ r.check_in }}</td><td>{{ r.check_out or '—' }}</td></tr>
+    {% else %}<tr><td colspan="3" class="mute">No one has checked in yet.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Open tickets</h3>
+    <table><tr><th>#</th><th>Title</th><th>Priority</th></tr>
+    {% for t in tickets %}<tr><td>{{ t.id }}</td><td>{{ t.title }}</td><td><span class="tag {{ t.priority }}">{{ t.priority }}</span></td></tr>
+    {% else %}<tr><td colspan="3" class="mute">All clear.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

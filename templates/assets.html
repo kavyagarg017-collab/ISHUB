@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>IT Assets</h1>
+<div class="card">
+  <form method="post" class="row">
+    <input name="tag" placeholder="Asset tag e.g. BRN-IS-0101" required>
+    <input name="name" placeholder="Name / model" required>
+    <select name="category"><option>Laptop</option><option>Desktop</option><option>Printer</option><option>Switch</option><option>Server</option><option>Other</option></select>
+    <input name="location" placeholder="Location">
+    <input name="assigned_to" placeholder="Assigned to">
+    <select name="status"><option>In use</option><option>Spare</option><option>Repair</option></select>
+    <label class="mute">Warranty ends <input type="date" name="warranty_end"></label>
+    <button class="btn">Add asset</button>
+  </form>
+</div>
+<div class="card">
+  <form class="row" method="get" style="margin-bottom:10px">
+    <input name="q" value="{{ q }}" placeholder="Search tag, name, person, location" style="min-width:300px">
+    <button class="btn alt">Search</button>
+  </form>
+  <table>
+    <tr><th>Tag</th><th>Name</th><th>Category</th><th>Location</th><th>Assigned</th><th>Status</th><th>Warranty</th><th></th></tr>
+    {% for a in rows %}
+    <tr><td><b>{{ a.tag }}</b></td><td>{{ a.name }}</td><td>{{ a.category }}</td><td>{{ a.location }}</td><td>{{ a.assigned_to }}</td>
+      <td><form method="post" action="{{ url_for('asset_status', aid=a.id) }}">
+        <select name="status" onchange="this.form.submit()">
+          {% for s in ['In use','Spare','Repair'] %}<option {{ 'selected' if a.status==s }}>{{ s }}</option>{% endfor %}
+        </select></form></td>
+      <td>{% if a.warranty_end %}{{ a.warranty_end }}
+        {% if a.warranty_end < today %}<span class="tag expired">expired</span>{% endif %}{% else %}—{% endif %}</td>
+      <td><form method="post" action="{{ url_for('asset_delete', aid=a.id) }}" onsubmit="return confirm('Delete asset?')"><button class="btn sm danger">✕</button></form></td></tr>
+    {% else %}<tr><td colspan="8" class="mute">No assets found.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

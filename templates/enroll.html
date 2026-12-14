@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Enroll face: {{ emp.name }} <span class="mute">({{ emp.emp_code }})</span></h1>
+<div class="card">
+  <p class="mute">Look at the camera. Slowly turn your head a little left, right, up and down while the 25 photos are captured. Good, even lighting helps accuracy.</p>
+  <video id="v" autoplay playsinline muted style="width:100%;max-width:480px;border-radius:10px;background:#000"></video>
+  <canvas id="c" width="480" height="360" style="display:none"></canvas>
+  <div class="row" style="margin-top:12px">
+    <button class="btn" id="go">Start capture</button>
+    <a class="btn alt" href="{{ url_for('employees') }}">Back</a>
+    <span id="st" class="mute"></span>
+  </div>
+</div>
+<script>
+const v=document.getElementById('v'), c=document.getElementById('c'), st=document.getElementById('st');
+navigator.mediaDevices.getUserMedia({video:{width:640,height:480}}).then(s=>v.srcObject=s)
+  .catch(e=>st.textContent='Camera error: '+e.message+' (use http://127.0.0.1:5000, not an IP address)');
+document.getElementById('go').onclick=async function(){
+  this.disabled=true; let ok=0, tries=0; const TARGET=25;
+  while(ok<TARGET && tries<80){
+    tries++;
+    c.getContext('2d').drawImage(v,0,0,480,360);
+    const r=await (await fetch('/api/enroll/{{ emp.id }}',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({image:c.toDataURL('image/jpeg',0.9)})})).json();
+    if(r.ok) ok++;
+    st.textContent='Captured '+ok+' / '+TARGET+(r.ok?'':'  (no face seen, adjust position)');
+    await new Promise(r=>setTimeout(r,250));
+  }
+  st.textContent='Training model…';
+  const t=await (await fetch('/api/train',{method:'POST'})).json();
+  st.textContent='Done. Model trained on '+t.people+' people.';
+  setTimeout(()=>location.href='{{ url_for("employees") }}',1200);
+};
+</script>
+{% endblock %}

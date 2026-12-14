@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Helpdesk Tickets</h1>
+<div class="card">
+  <form method="post">
+    <div class="row" style="margin-bottom:8px">
+      <input name="title" placeholder="Issue title" required style="flex:1;min-width:220px">
+      <select name="priority"><option>Low</option><option selected>Medium</option><option>High</option></select>
+      <input name="raised_by" placeholder="Raised by" required>
+      <input name="asset_tag" placeholder="Asset tag (optional)">
+    </div>
+    <textarea name="description" rows="2" placeholder="Describe the problem"></textarea>
+    <button class="btn" style="margin-top:8px">Raise ticket</button>
+  </form>
+</div>
+<div class="card">
+  <div class="row" style="margin-bottom:10px">
+    <a class="btn sm {{ '' if status=='' else 'alt' }}" href="{{ url_for('tickets') }}">All</a>
+    {% for s in ['Open','In Progress','Resolved','Closed'] %}
+    <a class="btn sm {{ '' if status==s else 'alt' }}" href="{{ url_for('tickets', status=s) }}">{{ s }}</a>{% endfor %}
+  </div>
+  <table>
+    <tr><th>#</th><th>Issue</th><th>By</th><th>Asset</th><th>Priority</th><th>Status</th><th>Update</th></tr>
+    {% for t in rows %}
+    <tr><td>{{ t.id }}</td>
+      <td><b>{{ t.title }}</b><br><span class="mute">{{ t.description }}</span>
+        {% if t.resolution %}<br><span style="color:var(--ok)">Fix: {{ t.resolution }}</span>{% endif %}
+        <br><span class="mute" style="font-size:12px">{{ t.created }}{% if t.resolved %} → {{ t.resolved }}{% endif %}</span></td>
+      <td>{{ t.raised_by }}</td><td>{{ t.asset_tag or '—' }}</td>
+      <td><span class="tag {{ t.priority }}">{{ t.priority }}</span></td>
+      <td><span class="tag {{ t.status.split()[0] }}">{{ t.status }}</span></td>
+      <td><form method="post" action="{{ url_for('ticket_update', tid=t.id) }}" class="row">
+        <select name="status">{% for s in ['Open','In Progress','Resolved','Closed'] %}<option {{ 'selected' if t.status==s }}>{{ s }}</option>{% endfor %}</select>
+        <input name="resolution" placeholder="Resolution note" value="{{ t.resolution or '' }}" style="width:140px">
+        <button class="btn sm">Save</button></form></td></tr>
+    {% else %}<tr><td colspan="7" class="mute">No tickets.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

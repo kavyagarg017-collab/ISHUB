@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Attendance</h1>
+<div class="card row">
+  <form class="row" method="get">
+    <label>Date <input type="date" name="day" value="{{ day }}"></label>
+    <button class="btn alt">View</button>
+  </form>
+  <form class="row out" method="get" action="{{ url_for('attendance_export') }}">
+    <input type="date" name="start" value="{{ day[:8] }}01"> to <input type="date" name="end" value="{{ day }}">
+    <button class="btn">Export CSV</button>
+  </form>
+</div>
+<div class="card">
+  <table>
+    <tr><th>Code</th><th>Name</th><th>Department</th><th>Status</th><th>Check in</th><th>Check out</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.emp_code }}</td><td>{{ r.name }}</td><td>{{ r.department }}</td>
+      <td>{% if r.check_in %}<span class="tag Low">Present</span>{% else %}<span class="tag High">Absent</span>{% endif %}</td>
+      <td>{{ r.check_in or '—' }}</td><td>{{ r.check_out or '—' }}</td></tr>
+    {% else %}<tr><td colspan="6" class="mute">No employees yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

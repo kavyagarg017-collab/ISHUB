@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Employees</h1>
+<div class="card">
+  <form method="post" class="row">
+    <input name="emp_code" placeholder="Employee code" required>
+    <input name="name" placeholder="Full name" required>
+    <input name="department" placeholder="Department">
+    <button class="btn">Add employee</button>
+  </form>
+</div>
+<div class="card">
+  <div class="row" style="margin-bottom:10px">
+    <button class="btn alt" onclick="train(this)">Re-train face model</button>
+    <span id="msg" class="mute"></span>
+  </div>
+  <table>
+    <tr><th>Code</th><th>Name</th><th>Department</th><th>Face samples</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.emp_code }}</td><td>{{ r.name }}</td><td>{{ r.department }}</td>
+      <td>{% if counts[r.id] %}{{ counts[r.id] }} <span class="tag Low">enrolled</span>{% else %}<span class="tag High">none</span>{% endif %}</td>
+      <td class="row">
+        <a class="btn sm" href="{{ url_for('enroll', eid=r.id) }}">Enroll face</a>
+        <form method="post" action="{{ url_for('delete_employee', eid=r.id) }}" onsubmit="return confirm('Delete {{ r.name }}?')">
+          <button class="btn sm danger">Delete</button></form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="mute">No employees yet.</td></tr>{% endfor %}
+  </table>
+</div>
+<script>
+async function train(b){
+  b.disabled=true; document.getElementById('msg').textContent='Training…';
+  const r=await (await fetch('/api/train',{method:'POST'})).json();
+  document.getElementById('msg').textContent='Model trained on '+r.people+' people.'; b.disabled=false;
+}
+</script>
+{% endblock %}

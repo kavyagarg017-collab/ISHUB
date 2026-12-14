@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance Kiosk · IOCL Barauni</title>
+<style>
+  body{margin:0;background:#0b1630;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;text-align:center}
+  h1{margin:18px 0 4px;font-size:24px} h1 span{color:#fb923c}
+  .clock{font-size:42px;font-weight:700;margin:4px 0}
+  .box{position:relative;display:inline-block;margin-top:10px}
+  video{width:min(92vw,560px);border-radius:14px;border:4px solid #334155}
+  .box.ok video{border-color:#22c55e}.box.bad video{border-color:#ef4444}.box.wait video{border-color:#f59e0b}
+  #msg{font-size:24px;min-height:64px;margin:14px 10px}
+  .toggle{display:inline-flex;background:#1e293b;border-radius:99px;padding:4px;margin:8px}
+  .toggle button{border:0;background:none;color:#cbd5e1;padding:10px 26px;border-radius:99px;font-size:16px;cursor:pointer}
+  .toggle button.on{background:#e8590c;color:#fff}
+  a{color:#94a3b8;font-size:13px}
+</style></head><body>
+<h1>IOCL Barauni · IS<span>Hub</span> Attendance</h1>
+<div class="clock" id="clock"></div>
+<div class="toggle"><button id="bin" class="on" onclick="setMode('in')">Check IN</button><button id="bout" onclick="setMode('out')">Check OUT</button></div><br>
+<div class="box wait" id="box"><video id="v" autoplay playsinline muted></video></div>
+<canvas id="c" width="480" height="360" style="display:none"></canvas>
+<div id="msg">Look at the camera…</div>
+<a href="{{ url_for('dashboard') }}">Admin</a>
+<script>
+let mode='in', busy=false, lastKey='', lastAt=0;
+const v=document.getElementById('v'), c=document.getElementById('c'), box=document.getElementById('box'), msg=document.getElementById('msg');
+setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString(),1000);
+function setMode(m){mode=m;bin.classList.toggle('on',m==='in');bout.classList.toggle('on',m==='out');}
+function show(cls,t){box.className='box '+cls;msg.innerHTML=t;}
+navigator.mediaDevices.getUserMedia({video:{width:640,height:480}}).then(s=>v.srcObject=s)
+ .catch(e=>show('bad','Camera error: '+e.message));
+async function scan(){
+  if(busy||!v.videoWidth)return; busy=true;
+  c.getContext('2d').drawImage(v,0,0,480,360);
+  try{
+    const r=await (await fetch('/api/recognize',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({image:c.toDataURL('image/jpeg',0.85),mode})})).json();
+    const who=r.name?`<b>${r.name}</b> (${r.emp_code})`:'';
+    if(r.status==='checkin')show('ok',`✅ Welcome ${who}<br><small>Checked IN at ${r.time}</small>`);
+    else if(r.status==='checkout')show('ok',`👋 Goodbye ${who}<br><small>Checked OUT at ${r.time}</small>`);
+    else if(r.status==='already')show('wait',`${who}<br><small>Already checked in at ${r.check_in}</small>`);
+    else if(r.status==='noin')show('wait',`${who}<br><small>No check-in found for today</small>`);
+    else if(r.status==='unknown')show('bad','❌ Face not recognised');
+    else if(r.status==='nomodel')show('bad','No faces enrolled yet. Ask admin to enroll.');
+    else {show('wait','Look at the camera…');}
+    if(r.status!=='noface') await new Promise(r=>setTimeout(r,2500));
+  }catch(e){show('bad','Server not reachable');}
+  busy=false;
+}
+setInterval(scan,700);
+</script></body></html>
